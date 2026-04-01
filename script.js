@@ -1,35 +1,56 @@
 let quizData = {};
 let currentQuestions = [];
 let currentIndex = 0;
-let score = 0;
+let correctTotal = 0;
+let wrongTotal = 0;
 let canAnswer = true;
 
-// Chargement des données
-fetch('data.json')
-    .then(response => response.json())
-    .then(data => quizData = data);
+fetch('data.json').then(r => r.json()).then(data => quizData = data);
 
-function startQuiz(level) {
-    currentQuestions = quizData[level].sort(() => Math.random() - 0.5);
+function startQuiz(mode) {
+    if (mode === 'expert') {
+        // En mode expert, on prend les expressions mais on va durcir les choix
+        currentQuestions = [...quizData.intermediaire].sort(() => Math.random() - 0.5);
+        generateExpertDistractors();
+    } else {
+        currentQuestions = [...quizData[mode]].sort(() => Math.random() - 0.5);
+    }
+    
     currentIndex = 0;
-    score = 0;
+    correctTotal = 0;
+    wrongTotal = 0;
+    updateScoreboard();
     document.getElementById('home-screen').classList.add('hidden');
     document.getElementById('quiz-screen').classList.remove('hidden');
     showQuestion();
 }
 
+function updateScoreboard() {
+    document.querySelector('.correct-count').innerText = `✅ ${correctTotal}`;
+    document.querySelector('.wrong-count').innerText = `❌ ${wrongTotal}`;
+}
+
+// Rend les expressions plus dures en mélangeant les vraies expressions entre elles
+function generateExpertDistractors() {
+    const allExpressions = quizData.intermediaire.map(item => item.a);
+    currentQuestions.forEach(q => {
+        let distractors = allExpressions
+            .filter(ans => ans !== q.a) // On enlève la bonne réponse
+            .sort(() => Math.random() - 0.5)
+            .slice(0, 3); // On prend 3 autres vraies expressions
+        q.o = [q.a, ...distractors]; // On remplace les anciens choix faciles
+    });
+}
+
 function showQuestion() {
     canAnswer = true;
     const q = currentQuestions[currentIndex];
+    const feedback = document.getElementById('feedback');
+    feedback.classList.add('hidden');
+    
     document.getElementById('progress').innerText = `Question ${currentIndex + 1}/${currentQuestions.length}`;
     document.getElementById('question-text').innerText = q.q;
     
-    // Réinitialisation du message de feedback
-    const feedback = document.getElementById('feedback');
-    feedback.classList.add('hidden');
-    feedback.innerText = '';
-    feedback.style.color = 'inherit';
-
     const container = document.getElementById('options-container');
     container.innerHTML = '';
     
@@ -51,28 +72,24 @@ function checkAnswer(button, selected, correct) {
     feedback.classList.remove('hidden');
 
     if (selected === correct) {
-        score++;
+        correctTotal++;
         button.style.backgroundColor = "#26890c";
-        button.style.color = "white";
-        feedback.innerText = `Correct ! La réponse est bien : ${correct}`;
+        feedback.innerText = `Correct !`;
         feedback.style.color = "#26890c";
     } else {
+        wrongTotal++;
         button.style.backgroundColor = "#e21b3c";
-        button.style.color = "white";
-        feedback.innerText = `Incorrect. La bonne réponse était : ${correct}`;
+        feedback.innerText = `Incorrect. La réponse était : ${correct}`;
         feedback.style.color = "#e21b3c";
         
-        // On surligne aussi le bon bouton en vert pour l'aide visuelle
-        const allButtons = document.querySelectorAll('#options-container button');
-        allButtons.forEach(btn => {
-            if (btn.innerText === correct) {
-                btn.style.backgroundColor = "#26890c";
-                btn.style.color = "white";
-            }
+        // Montrer la bonne réponse
+        document.querySelectorAll('#options-container button').forEach(btn => {
+            if (btn.innerText === correct) btn.style.backgroundColor = "#26890c";
         });
     }
 
-    // On laisse 2 secondes pour lire le texte de confirmation
+    updateScoreboard();
+
     setTimeout(() => {
         currentIndex++;
         if (currentIndex < currentQuestions.length) {
@@ -80,22 +97,23 @@ function checkAnswer(button, selected, correct) {
         } else {
             showResults();
         }
-    }, 2000);
+    }, 1800);
 }
 
 function showResults() {
     document.getElementById('quiz-screen').classList.add('hidden');
     document.getElementById('result-screen').classList.remove('hidden');
     
-    // Barème basé sur le tableau du document
-    // (Note : Ajusté proportionnellement car le test complet fait 150 questions)
+    // Barème basé sur le tableau : 120-150 (A), 90-119 (B), etc. 
+    // Ici sur 50 questions : A (40+), B (30+), C (20+)
     let grade = "D";
-    if (score >= 40) grade = "A"; 
-    else if (score >= 30) grade = "B";
-    else if (score >= 20) grade = "C";
+    if (correctTotal >= 40) grade = "A"; 
+    else if (correctTotal >= 30) grade = "B";
+    else if (correctTotal >= 20) grade = "C";
 
     document.getElementById('score-display').innerHTML = `
-        <h3>Résultat : ${score}/${currentQuestions.length}</h3>
-        <p>Votre niveau estimé : <strong>Note ${grade}</strong></p>
+        <h2>Note Finale : ${grade}</h2>
+        <p>Bonnes réponses : ${correctTotal}</p>
+        <p>Erreurs : ${wrongTotal}</p>
     `;
 }

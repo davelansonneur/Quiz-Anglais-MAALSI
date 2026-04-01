@@ -12,14 +12,19 @@
             <p>Choisissez votre niveau de révision :</p>
             <button onclick="startQuiz('debutant')">50 Mots Métier (Débutant)</button>
             <button onclick="startQuiz('intermediaire')">50 Expressions (Intermédiaire)</button>
+            <button onclick="startQuiz('expert')" style="background-color: #333;">MODE EXPERT (Expressions)</button>
         </div>
 
-        <div id="quiz-screen" class="hidden">
-            <div id="progress">Question 1/50</div>
-            <h2 id="question-text">Question</h2>
-            <div id="options-container"></div>
-            <div id="feedback" class="hidden"></div>
+<div id="quiz-screen" class="hidden">
+        <div id="scoreboard">
+            <span class="correct-count">✅ 0</span> | 
+            <span class="wrong-count">❌ 0</span>
         </div>
+        <div id="progress">Question 1/50</div>
+        <h2 id="question-text"></h2>
+        <div id="options-container"></div>
+        <div id="feedback" class="hidden"></div>
+    </div>
 
         <div id="quiz-screen" class="hidden">
             <div id="progress"></div>
